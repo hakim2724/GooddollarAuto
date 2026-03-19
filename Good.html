@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Tasks & Batch Claim Tool</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Ethers JS Library (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- CSS Styles -->
+    <style>
+        /* Reset & Base */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary-purple: #6366f1; --primary-purple-dark: #4f46e5;
+            --primary-blue: #3b82f6; --primary-orange: #f59e0b;
+            --primary-orange-dark: #d97706; --success-green: #10b981;
+            --warning-yellow: #fbbf24; --error-red: #ef4444;
+            --bg-gray: #f3f4f6; --text-dark: #1f2937;
+            --text-medium: #4b5563; --text-light: #9ca3af;
+            --border-color: #e5e7eb; --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg-gray); color: var(--text-dark); line-height: 1.6; min-height: 100vh; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 600px; background: white; border-radius: 16px; box-shadow: var(--shadow-lg); overflow: hidden; height: fit-content; }
+
+        /* ================= MENU STYLES ================= */
+        .menu-header { padding: 20px; text-align: center; border-bottom: 1px solid var(--border-color); margin-top: 10px; }
+        .menu-header h2 { font-size: 24px; color: var(--text-dark); }
+        .menu-header i { color: var(--error-red); margin-right: 8px; }
+        .menu-list { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .menu-item { display: flex; align-items: center; padding: 15px; border-radius: 10px; text-decoration: none; color: var(--text-dark); font-weight: 600; border: 1px solid var(--border-color); cursor: pointer; transition: 0.2s; background: white;}
+        .menu-item:hover { background: var(--bg-gray); }
+        .menu-item i { width: 30px; font-size: 18px; margin-right: 15px; text-align: center; }
+        .btn-green-menu { background-color: #10b981; color: white; border: none; }
+        .btn-green-menu:hover { background-color: #059265; color: white; }
+        .btn-orange-menu { background-color: #f59e0b; color: white; border: none; }
+        .btn-orange-menu:hover { background-color: #d97706; color: white; }
+        .btn-purple-menu { background-color: #6366f1; color: white; border: none; }
+        .btn-purple-menu:hover { background-color: #4f46e5; color: white; }
+
+        .txt-pink { color: #e91e63; }
+        .txt-blue { color: #3b82f6; }
+        .txt-gold { color: #f59e0b; }
+        .txt-red { color: #ef4444; }
+
+        /* ================= CLAIM TOOL STYLES ================= */
+        .top-bar { display: flex; align-items: center; padding: 15px 24px; border-bottom: 1px solid var(--border-color); background: #f8fafc; }
+        .back-btn { background: var(--primary-purple); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: 0.2s; box-shadow: var(--shadow); }
+        .back-btn:hover { background: var(--primary-purple-dark); transform: scale(1.05); }
+        .top-bar span { margin-left: -15px; font-size: 14px; color: var(--text-medium); font-weight: 600; }
+
+        .header { padding: 24px; text-align: center; }
+        .title { font-size: 28px; font-weight: 700; background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-blue) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+        .subtitle { color: var(--text-medium); font-size: 14px; }
+
+        .security-notice { display: flex; gap: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid var(--warning-yellow); border-radius: 8px; padding: 16px; margin: 0 24px 24px; }
+        .notice-icon { font-size: 20px; flex-shrink: 0; }
+        .notice-content strong { color: #92400e; display: block; margin-bottom: 4px; }
+        .notice-content p { color: #a16207; font-size: 13px; }
+
+        .form-section { padding: 0 24px 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; font-size: 14px; font-weight: 600; color: var(--text-dark); margin-bottom: 8px; }
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 12px 16px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 14px; transition: all 0.2s; background: white; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--primary-purple); }
+        .form-textarea { min-height: 120px; resize: vertical; font-family: 'Courier New', monospace; font-size: 13px; }
+        .form-hint { font-size: 12px; color: var(--text-light); margin-top: 6px; }
+
+        .select-wrapper { position: relative; }
+        .form-select { appearance: none; cursor: pointer; }
+        .select-arrow { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--text-medium); font-size: 12px; pointer-events: none; }
+
+        .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-orange { background: var(--primary-orange); color: white; }
+        .btn-orange:hover { background: var(--primary-orange-dark); transform: translateY(-1px); }
+        .btn-blue { background: var(--primary-blue); color: white; }
+        .btn-blue:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn-purple { background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-purple-dark) 100%); color: white; }
+        .btn-purple:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -4px rgba(99, 102, 241, 0.4); }
+        .btn-green { background: var(--success-green); color: white; }
+        .btn-green:hover { background: #059669; transform: translateY(-1px); }
+        .btn-red { background: var(--error-red); color: white; }
+        .btn-red:hover { background: #dc2626; transform: translateY(-1px); }
+        .btn-full { width: 100%; font-size: 16px; padding: 16px; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+        .btn-icon { font-size: 16px; }
+
+        .btn-whitelist-warning { background: #fca311; color: white; width: 100%; margin-bottom: 12px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(252, 163, 17, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(252, 163, 17, 0); } 100% { box-shadow: 0 0 0 0 rgba(252, 163, 17, 0); } }
+        .btn-whitelist-warning:hover:not(:disabled) { background: #e0910b; }
+
+        /* Live Logs Section - UPDATED WITH ANIMATION */
+        .live-logs-section {
+            margin: 0 24px 24px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease-out;
+        }
+
+        /* Class to show the logs */
+        .live-logs-section.show-logs {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .live-logs-section h3 { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text-dark); }
+        .live-log-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+        .log-card { background: white; border: 2px solid var(--border-color); border-radius: 10px; padding: 20px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .log-count { font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 8px; }
+        .log-count.total { color: #3b82f6; }
+        .log-count.success { color: #10b981; }
+        .log-count.failed { color: #ef4444; }
+        .log-label { font-size: 14px; color: var(--text-medium); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+        .processing-status { font-size: 14px; color: #6366f1; margin-top: 10px; font-weight: 600; background: #eef2ff; padding: 8px 12px; border-radius: 20px; display: inline-block; }
+
+        /* ================= MULTI SENDER SPECIFIC STYLES ================= */
+        .input-row { display: flex; gap: 10px; align-items: center; }
+        .balance-badge { font-size: 12px; font-weight: 600; color: var(--success-green); background: #d1fae5; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+        .ms-stats-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+        .ms-stat-card { background: white; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; text-align: center; }
+        .ms-stat-val { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+        .ms-stat-label { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+        .c-blue { color: #3b82f6; }
+        .c-green { color: var(--success-green); }
+        .c-red { color: var(--error-red); }
+
+        /* ================= TOKEN COLLECTION STYLES ================= */
+        .token-collection-container { padding: 20px; }
+        .tc-input-label { display: block; font-weight: 600; color: #1f2937; margin-bottom: 6px; font-size: 14px; }
+        .tc-form-control { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; background: white; }
+        .tc-form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+        .tc-space-y-5 > * + * { margin-top: 1.25rem; }
+
+        .tc-loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #ffffff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .tc-progress-container {
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+        .tc-progress-bar {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* ================= FACE VERIFICATION STYLES ================= */
+        .fv-results-section {
+            margin: 0 24px 24px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+        .fv-results-section h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .fv-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .fv-stat-card {
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        .fv-stat-count {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+        .fv-stat-label {
+            font-size: 12px;
+            color: var(--text-medium);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        .fv-tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .fv-tab-btn {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            background: white;
+            color: var(--text-medium);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .fv-tab-btn.active {
+            background: var(--primary-purple);
+            color: white;
+            border-color: var(--primary-purple);
+        }
+        .fv-tab-btn:hover:not(.active) {
+            background: var(--bg-gray);
+        }
+        .fv-keys-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: white;
+        }
+        .fv-key-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+        .fv-key-item:last-child {
+            border-bottom: none;
+        }
+        .fv-key-item:hover {
+            background: #f8fafc;
+        }
+        .fv-key-index {
+            width: 30px;
+            height: 30px;
+            background: var(--primary-purple);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .fv-key-index.invalid {
+            background: var(--error-red);
+        }
+        .fv-key-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .fv-key-text {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            word-break: break-all;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+        .fv-key-reason {
+            font-size: 11px;
+            color: var(--error-red);
+            margin-top: 4px;
+        }
+        .fv-key-copy-btn {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .fv-key-copy-btn:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+        .fv-copy-all-btn {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        .fv-empty-state {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--text-light);
+        }
+        .fv-empty-state i {
+            font-size: 40px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        /* Modal & Loading (Shared) */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+        .modal-content { background: white; border-radius: 16px; width: 100%; max-width: 550px; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px; border-bottom: 1px solid var(--border-color); }
+        .modal-header h3 { font-size: 16px; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 24px; color: var(--text-light); cursor: pointer; padding: 4px; }
+        .modal-close:hover { color: var(--text-dark); }
+        .modal-body { padding: 16px; overflow-y: auto; flex-grow: 1; }
+        .modal-body p { font-size: 13px; color: var(--text-medium); margin-bottom: 10px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; padding: 16px; border-top: 1px solid var(--border-color); }
+
+        .modal-key-toggle { display: flex; gap: 10px; margin-bottom: 15px; }
+        .modal-key-toggle .btn { flex-grow: 1; padding: 10px 15px; font-size: 13px; background: #e0e0e0; color: #555; }
+        .modal-key-toggle .btn.active { background: var(--primary-purple); color: white; }
+
+        .modal-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px; background: #fff; position: relative; }
+        .modal-item-index { width: 25px; height: 25px; background: var(--primary-purple); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+        .modal-item-content { flex-grow: 1; }
+        .modal-item-key, .modal-item-address { font-family: 'Courier New', monospace; font-size: 12px; word-break: break-all; color: var(--text-dark); margin-bottom: 4px; }
+        .modal-item-reason { font-size: 12px; color: var(--error-red); }
+        .modal-item-copy { background: var(--primary-blue); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        .modal-item-copy:hover { background: #2563eb; }
+        .modal-copy-all { background: var(--success-green); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: background 0.2s; margin-bottom: 15px; }
+        .modal-copy-all:hover { background: #059265; }
+
+        .contact-section { background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-purple-dark) 100%); color: white; padding: 24px; margin: 0 24px 24px; border-radius: 12px; }
+        .contact-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+        .contact-grid { display: grid; gap: 12px; }
+        .contact-item { display: flex; align-items: center; gap: 12px; }
+        .contact-label { font-weight: 500; min-width: 80px; font-size: 14px; }
+        .contact-value, .contact-link { font-size: 14px; color: rgba(255, 255, 255, 0.9); }
+        .contact-link { text-decoration: none; }
+        .contact-link:hover { color: white; text-decoration: underline; }
+
+        .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; }
+        .spinner { width: 48px; height: 48px; border: 4px solid rgba(255, 255, 255, 0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: white; margin-top: 16px; font-size: 14px; }
+
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 14px 24px; border-radius: 10px; color: white; font-size: 14px; font-weight: 500; z-index: 300; animation: slideUp 0.3s ease; }
+        .toast.success { background: var(--success-green); }
+        .toast.error { background: var(--error-red); }
+        .toast.warning { background: var(--warning-yellow); color: var(--text-dark); }
+        @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .header { padding: 24px 16px 16px; }
+            .title { font-size: 24px; }
+            .security-notice, .form-section, .live-logs-section, .contact-section, .fv-results-section { margin-left: 16px; margin-right: 16px; }
+            .button-row { grid-template-columns: 1fr; }
+            .contact-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+            .fv-stats-grid { grid-template-columns: repeat(3, 1fr); }
+            .fv-stat-count { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ================= VIEW 1: MAIN MENU ================= -->
+<div id="mainMenuView" class="container">
+    <div class="menu-header">
+        <h2><i class="fa-solid fa-bullseye"></i> Daily Tasks</h2>
+    </div>
+
+    <div class="menu-list">
+        <!-- Navigate to Claim Tool -->
+        <div class="menu-item btn-green-menu" onclick="openBatchClaim()">
+            <i class="fa-solid fa-box"></i>
+            <span>Batch Claim</span>
+        </div>
+
+        <!-- Navigate to Multi Sender Tool -->
+        <div class="menu-item btn-orange-menu" onclick="openMultiSender()">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Multi Sender (CELO)</span>
+        </div>
+
+        <!-- Batch Token Collection -->
+        <div class="menu-item btn-orange-menu" onclick="openTokenCollection()">
+            <i class="fa-solid fa-coins"></i>
+            <span>Batch Token Collection</span>
+        </div>
+        
+        <!-- Batch Coin Collection (Native) -->
+        <div class="menu-item btn-orange-menu" style="background-color: #f59e0b;" onclick="openNativeCoinCollection()">
+            <i class="fa-solid fa-sack-dollar"></i>
+            <span>Batch Coin Collection (Native)</span>
+        </div>
+
+        <!-- Wallet Balance Checker -->
+        <div class="menu-item" style="border: 1px solid #4b5563; color: #4b5563;" onclick="openBalanceChecker()">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Wallet Balance Checker</span>
+        </div>
+
+        <!-- Face Verification Check -->
+        <div class="menu-item btn-purple-menu" onclick="openFaceVerification()">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Face Verification Check</span>
+        </div>
+
+        <div class="menu-item"><i class="fa-solid fa-arrow-right-arrow-left" style="color: #e67e22;"></i><span>Batch Swap</span></div>
+        <div class="menu-item"><i class="fa-solid fa-bolt txt-gold"></i><span>Batch Call (Multicall)</span></div>
+        <div class="menu-item"><i class="fa-solid fa-money-bill-transfer" style="color: #10b981;"></i><span>Multi G$ Sender</span></div>
+        
+        <!-- Swap (Uniswap/Reserve) - NEW -->
+        <div class="menu-item" style="color: #10b981; border: 1px solid #10b981;" onclick="openSwapTool()">
+            <i class="fa-solid fa-repeat"></i>
+            <span>Swap (Uniswap/Reserve)</span>
+        </div>
+
+        <div class="menu-item"><i class="fa-brands fa-x-twitter" style="color: #000;"></i><span>X Batch X Post</span></div>
+        <div class="menu-item"><i class="fa-solid fa-bullseye txt-red"></i><span>Daily Tasks</span></div>
+
+        <!-- Extra Menu Items -->
+        <div class="menu-item"><i class="fa-solid fa-lock txt-pink"></i><span class="txt-pink">Hakim App</span></div>
+        <div class="menu-item"><i class="fa-solid fa-clock-rotate-left txt-blue"></i><span class="txt-blue">Recent Claims</span></div>
+        <div class="menu-item"><i class="fa-solid fa-crown txt-gold"></i><span class="txt-gold">Master Wallet</span></div>
+
+        <div class="menu-item" style="border-top: 1px solid var(--border-color); margin-top: 5px;">
+            <i class="fa-solid fa-circle-question txt-red"></i><span class="txt-red">Help & Support</span>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW: SWAP (UNISWAP/RESERVE) (NEW) ================= -->
+<div id="swapView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title"><i class="fa-solid fa-money-bill-transfer"></i> Swap</h1>
+        <p class="subtitle">Swap tokens on Celo and XDC networks</p>
+    </header>
+
+    <div class="form-section">
+        <!-- Quick Setup Box -->
+        <div class="security-notice" style="background: #fefce8; border-color: #fcd34d;">
+            <div class="notice-icon">⚠️</div>
+            <div class="notice-content">
+                <strong>Quick Setup</strong>
+                <p>Enter private key or Load Master → Select network → Start swapping!</p>
+            </div>
+        </div>
+
+        <!-- Wallet Connection -->
+        <div class="form-group">
+            <label class="form-label">Wallet Connection:</label>
+            <div class="flex gap-2">
+                <input type="password" id="swap_privateKey" class="form-input" placeholder="Enter private key (will verify)">
+                <button onclick="swap_connectWallet()" class="btn btn-green" style="padding: 10px 15px; white-space: nowrap;">
+                    🔗 Connect
+                </button>
+                <button class="btn btn-orange" onclick="swap_useMasterKey()" style="padding: 10px;">👑</button>
+            </div>
+            <p id="swap_walletStatus" class="form-hint hidden" style="color: #10b981; font-weight: 600;">Connected: <span id="swap_walletAddress"></span></p>
+        </div>
+
+        <!-- Select Network -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="swap_network" class="form-select" onchange="swap_changeNetwork()">
+                    <option value="celo">🦄 Celo Network (Uniswap)</option>
+                    <option value="xdc">🌾 XDC Network (XSpswap)</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- DEX Interface (Iframe) -->
+        <div class="form-group" style="border: 2px solid #e5e7eb; border-radius: 12px; overflow: hidden; height: 600px; position: relative;">
+            <iframe id="swap_iframe" src="https://app.uniswap.org/#/swap?chain=celo" style="width: 100%; height: 100%; border: none;"></iframe>
+            <!-- Loading indicator for iframe -->
+            <div id="swap_loading" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); display: flex; align-items: center; justify-content: center; z-index: -1;">
+                <div class="tc-loader" style="border-top-color: #6366f1;"></div> Loading DEX...
+            </div>
+        </div>
+
+        <!-- How to Swap Instructions -->
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
+            <h3 class="font-bold text-green-800 mb-2">✅ How to Swap:</h3>
+            <ul class="text-sm text-green-700 space-y-2">
+                <li><strong>Step 1 - Connect Wallet Here:</strong><br>Option A: Paste private key + Click "🔗 Connect"<br>Option B: Click "👑 Use Master" → Enter password</li>
+                <li><strong>Step 2 - Select Network:</strong><br>Choose Celo or XDC from dropdown</li>
+                <li><strong>Step 3 - Use the DEX Below:</strong><br>The interface above connects to the official DEX.<br><em>Note: You may need to connect your wallet (MetaMask) inside the frame if it doesn't auto-detect.</em></li>
+                <li><strong>Step 4 - Start Swapping:</strong><br>Select tokens → Enter amount → Swap! ✅</li>
+            </ul>
+            <div class="mt-3 text-xs text-gray-500">
+                <strong>Available DEX:</strong><br>
+                • Celo: Uniswap 🦄<br>
+                • XDC: XSpswap 🌾
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW: WALLET BALANCE CHECKER ================= -->
+<div id="walletBalanceCheckerView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">Wallet Balance Checker</h1>
+        <p class="subtitle">View native token and G$ balances for all imported wallets</p>
+    </header>
+
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side in your browser. Private keys are only used for wallet address derivation.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network Select -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="wbc_networkSelect" class="form-select" onchange="wbc_updateNetworkDetails()">
+                    <option value="celo">✅ Celo Mainnet (Recommended)</option>
+                    <option value="xdc">✅ XDC (XinFin) Network</option>
+                    <option value="fuse" disabled>🔥 Fuse Network (Coming Soon)</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- RPC URL -->
+        <div class="form-group">
+            <label class="form-label">RPC URL:</label>
+            <input type="text" id="wbc_rpcUrl" class="form-input" value="https://forno.celo.org">
+        </div>
+
+        <!-- Contract Address -->
+        <div class="form-group">
+            <label class="form-label">G$ Token Contract Address:</label>
+            <input type="text" id="wbc_contractAddress" class="form-input" value="0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A">
+        </div>
+
+        <!-- Private Keys -->
+        <div class="form-group">
+            <label class="form-label">Private Keys (one per line):</label>
+            <textarea id="wbc_privateKeys" class="form-textarea" placeholder="0xYourPrivateKey1&#10;0xYourPrivateKey2&#10;0xYourPrivateKey3&#10;..."></textarea>
+        </div>
+
+        <!-- Validation Button -->
+        <button onclick="wbc_validateAndClean()" class="btn btn-orange mb-3">
+            <span class="btn-icon">🔍</span>
+            <span>Validate & Clean</span>
+        </button>
+
+        <!-- Check Button -->
+        <button id="wbc_checkBtn" onclick="wbc_checkBalances()" class="btn btn-purple btn-full">
+            Check Balances Now
+        </button>
+
+        <!-- Results Area -->
+        <div id="wbc_resultsArea" class="mt-5 hidden">
+            <h3 class="font-bold text-gray-700 mb-2">Balances:</h3>
+            <div id="wbc_resultsList" class="flex flex-col gap-2 max-h-60 overflow-y-auto border rounded p-2 bg-gray-50">
+                <!-- Items will go here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW 2: BATCH CLAIM TOOL ================= -->
+<div id="batchClaimView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">GoodDollar Batch Claim Tool</h1>
+        <p class="subtitle">Process multiple wallet claims on Celo & XDC networks</p>
+    </header>
+
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side in your browser. Private keys never leave your device.</p>
+        </div>
+    </div>
+
+    <!-- Main Form -->
+    <div class="form-section">
+        <!-- Network Selection -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="networkSelect" class="form-select">
+                    <option value="celo" selected>✅ Celo Mainnet (Recommended)</option>
+                    <option value="xdc">✅ XDC (XinFin) Network</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- RPC URL -->
+        <div class="form-group">
+            <label class="form-label">RPC URL:</label>
+            <input type="text" id="rpcUrl" class="form-input" value="https://forno.celo.org">
+        </div>
+
+        <!-- Contract Address -->
+        <div class="form-group">
+            <label class="form-label">UBIScheme Contract Address:</label>
+            <input type="text" id="contractAddress" class="form-input" value="0x43d72Ff17701B2DA814620735C39C620Ce0ea4A1">
+        </div>
+
+        <!-- Batch Size -->
+        <div class="form-group">
+            <label class="form-label">Batch Size (concurrent wallets, 1-100):</label>
+            <input type="number" id="batchSize" class="form-input" value="100" min="1" max="100">
+            <p class="form-hint">Default: 100 (fastest speed, process all at once)</p>
+        </div>
+
+        <!-- Private Keys -->
+        <div class="form-group">
+            <label class="form-label">Private Keys (one per line):</label>
+            <textarea id="privateKeys" class="form-textarea" placeholder="0xYourPrivateKey1&#10;0xYourPrivateKey2&#10;0xYourPrivateKey3&#10;..."></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="button-row">
+            <button id="validateBtn" class="btn btn-orange">
+                <span class="btn-icon">🔍</span>
+                <span>Validate & Clean</span>
+            </button>
+            <button id="showAddressesBtn" class="btn btn-blue">
+                <span class="btn-icon">📍</span>
+                <span>Show Addresses</span>
+            </button>
+        </div>
+
+        <!-- Whitelist Button -->
+        <button id="notWhitelistedBtn" class="btn btn-whitelist-warning btn-full hidden">
+            🚫 Whitelist নয় (<span id="notWhitelistedCount">0</span>)
+        </button>
+
+        <button id="runClaimBtn" class="btn btn-purple btn-full">
+            Run Batch Claim
+        </button>
+    </div>
+
+    <!-- Live Logs Section (Hidden Initially) -->
+    <div id="liveLogsSection" class="live-logs-section">
+        <h3><i class="fa-solid fa-chart-line"></i> Live Logs</h3>
+        <div class="live-log-grid">
+            <div class="log-card">
+                <div id="logTotal" class="log-count total">0</div>
+                <div class="log-label">TOTAL</div>
+            </div>
+            <div class="log-card">
+                <div id="logSuccess" class="log-count success">0</div>
+                <div class="log-label">SUCCESS</div>
+            </div>
+            <div class="log-card">
+                <div id="logFailed" class="log-count failed">0</div>
+                <div class="log-label">FAILED</div>
+            </div>
+        </div>
+        <p id="processingStatus" class="processing-status"></p>
+    </div>
+
+    <!-- Contact Information (HAKIM INFO) -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW 3: MULTI SENDER (CELO) ================= -->
+<div id="multiSenderView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">⚡ Fast Multi Sender</h1>
+        <p class="subtitle">High Speed Batch Transfer (CELO)</p>
+    </header>
+
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side. Private keys never leave your device.</p>
+        </div>
+    </div>
+
+    <!-- Setup Info -->
+    <div class="security-notice" style="background: #eff6ff; border-left: 4px solid #3b82f6; border-color: #3b82f6;">
+        <div class="notice-icon">📋</div>
+        <div class="notice-content">
+            <strong style="color: #1e40af;">Setup Required</strong>
+            <p style="color: #1e40af;">Ensure you have enough CELO for Gas + Amount.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network -->
+        <div class="form-group">
+            <label class="form-label">Select Network</label>
+            <div class="select-wrapper">
+                <select id="ms_networkSelect" class="form-select">
+                    <option value="https://forno.celo.org">✅ Celo Mainnet (Standard)</option>
+                    <option value="https://celo.drpc.org">🚀 Celo Mainnet (Fast RPC)</option>
+                    <option value="https://alfajores-forno.celo-testnet.org">🧪 Alfajores Testnet</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- Sender Key -->
+        <div class="form-group">
+            <label class="form-label">Sender Wallet Private Key</label>
+            <div class="input-row">
+                <input type="password" id="ms_privateKey" class="form-input" placeholder="0xYourPrivateKey..." oninput="ms_checkBalance()">
+                <button class="btn btn-orange" style="padding: 12px;" onclick="ms_useMasterKey()">👑 মাস্টার</button>
+            </div>
+            <div style="margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
+                <small style="color: var(--text-light)">Wallet that will send funds</small>
+                <span id="ms_balanceDisplay" class="balance-badge hidden">Balance: 0 CELO</span>
+            </div>
+        </div>
+
+        <!-- Recipients -->
+        <div class="form-group">
+            <label class="form-label">Recipient Addresses (one per line)</label>
+            <textarea id="ms_recipients" class="form-textarea" placeholder="0xAddress1&#10;0xAddress2&#10;0xAddress3"></textarea>
+            <div class="button-row" style="margin-top: 8px;">
+                <button class="btn btn-blue" style="padding: 10px;" onclick="ms_formatAddresses()">✨ ফরম্যাট</button>
+                <button class="btn btn-blue" style="padding: 10px;" onclick="ms_clearRecipients()">🗑️ ক্লিয়ার</button>
+            </div>
+            <small id="ms_addrCount" style="color: var(--text-light)">0 addresses found</small>
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+            <label class="form-label">Amount per Address (CELO)</label>
+            <input type="number" id="ms_amount" class="form-input" value="0.1" step="0.01" oninput="ms_calculateTotal()">
+            <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 13px;">
+                <span>Total Cost:</span>
+                <strong id="ms_totalCost" style="color: var(--primary-purple)">0 CELO</strong>
+            </div>
+        </div>
+
+        <!-- Send Button -->
+        <button id="ms_runBtn" class="btn btn-purple btn-full" onclick="ms_startSending()">
+            🚀 Start Fast Send
+        </button>
+    </div>
+
+    <!-- Live Logs Section (Hidden Initially) -->
+    <div id="ms_logsSection" class="live-logs-section">
+        <h3><i class="fa-solid fa-chart-line"></i> Live Status</h3>
+
+        <div class="ms-stats-container">
+            <div class="ms-stat-card">
+                <div class="ms-stat-val c-blue" id="ms_statTotal">0</div>
+                <div class="ms-stat-label">Total</div>
+            </div>
+            <div class="ms-stat-card">
+                <div class="ms-stat-val c-green" id="ms_statSuccess">0</div>
+                <div class="ms-stat-label">Sent</div>
+            </div>
+            <div class="ms-stat-card">
+                <div class="ms-stat-val c-red" id="ms_statFailed">0</div>
+                <div class="ms-stat-label">Failed</div>
+            </div>
+        </div>
+
+        <div class="log-box" id="ms_logContainer" style="text-align: left; max-height: 200px; display: block;">
+            <div style="text-align: center; color: #999; padding: 10px;">Ready to process...</div>
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+             <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW 4: BATCH TOKEN COLLECTION ================= -->
+<div id="tokenCollectionView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">💰 Batch Token Collection</h1>
+        <p class="subtitle">Transfer G$ or USDC from multiple wallets to one destination</p>
+    </header>
+
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side. Private keys never leave your device.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network Select -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="tc_networkSelect" class="form-select" onchange="tc_updateNetworkDetails()">
+                    <option value="celo">✅ Celo Mainnet (Recommended)</option>
+                    <option value="xdc">✅ XDC (XinFin) Network</option>
+                    <option value="fuse">🔥 Fuse Network</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- Token Type -->
+        <div class="form-group">
+            <label class="form-label"><i class="fas fa-coins text-yellow-400"></i> Select Token Type:</label>
+            <div class="select-wrapper">
+                <select id="tc_tokenType" class="form-select" onchange="tc_updateTokenDetails()">
+                    <option value="gs">💵 G$ Token (GoodDollar)</option>
+                    <option value="usdc">💵 USDC Token</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- RPC URL -->
+        <div class="form-group">
+            <label class="form-label">RPC URL:</label>
+            <input type="text" id="tc_rpcUrl" class="form-input bg-gray-50" value="https://forno.celo.org" readonly>
+        </div>
+
+        <!-- Contract Address -->
+        <div class="form-group">
+            <label id="tc_contractLabel" class="form-label">G$ Token Contract Address:</label>
+            <div class="flex gap-2">
+                <input type="text" id="tc_contractAddress" class="form-input" value="0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A">
+                <button type="button" onclick="tc_updateTokenDetails()" class="btn btn-orange" style="padding: 12px;">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Destination Wallet -->
+        <div class="form-group">
+            <label class="form-label">Destination Wallet (where to collect all tokens):</label>
+            <input type="text" id="tc_destWallet" class="form-input" placeholder="0xYourDestinationWallet">
+        </div>
+
+        <!-- Batch Size -->
+        <div class="form-group">
+            <label class="form-label">Batch Size (concurrent wallets, 1-100):</label>
+            <input type="number" id="tc_batchSize" class="form-input" value="10" min="1" max="100">
+            <p class="form-hint">Default: 10 (Avoids RPC rate limits)</p>
+        </div>
+
+        <!-- Private Keys -->
+        <div class="form-group">
+            <label class="form-label">Private Keys (one per line):</label>
+            <textarea id="tc_privateKeys" class="form-textarea" placeholder="0xYourPrivateKey1&#10;0xYourPrivateKey2&#10;0xYourPrivateKey3&#10;..."></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="button-row">
+            <button type="button" onclick="tc_validateAndClean()" class="btn btn-orange">
+                <i class="fas fa-search"></i> Validate & Clean
+            </button>
+            <button type="button" id="tc_btnCheckBalance" onclick="tc_checkRealBalance()" class="btn btn-blue">
+                <i class="fas fa-sack-dollar"></i> Check Balance
+            </button>
+        </div>
+
+        <!-- Start Collection Button -->
+        <button type="button" id="tc_btnStartCollection" onclick="tc_startRealCollection()" class="btn btn-purple btn-full">
+            <span id="tc_btnStartText">Start Token Collection</span>
+        </button>
+
+        <!-- Progress Bar -->
+        <div id="tc_progressContainer" class="tc-progress-container">
+            <div id="tc_progressBar" class="tc-progress-bar"></div>
+        </div>
+        <div id="tc_statusText" class="text-xs text-center text-gray-500 mt-2 hidden"></div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW 5: BATCH COIN COLLECTION (NATIVE) ================= -->
+<div id="nativeCoinCollectionView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">Batch Coin Collection (Native)</h1>
+        <p class="subtitle">Collect native coins (CELO/XDC) from multiple wallets to one address</p>
+    </header>
+
+    <!-- Security Notice -->
+    <div class="security-notice" style="background: #fffbeb; border-color: #f59e0b;">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side. Private keys never leave your device.<br>
+            This tool will sweep the entire native balance (minus gas fees) from each wallet.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network Select -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="nc_networkSelect" class="form-select" onchange="nc_updateRpc()">
+                    <option value="https://forno.celo.org">✅ Celo Mainnet</option>
+                    <option value="https://rpc.xinfin.network">✅ XDC Network</option>
+                    <option value="https://rpc.fuse.io">🔥 Fuse Network</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">RPC URL</label>
+            <input type="text" id="nc_rpcUrl" class="form-input bg-gray-50" value="https://forno.celo.org" readonly>
+        </div>
+
+        <!-- Destination Wallet -->
+        <div class="form-group">
+            <label class="form-label">Destination Wallet (Receiver):</label>
+            <input type="text" id="nc_destWallet" class="form-input" placeholder="0xReceiverAddress">
+        </div>
+
+        <!-- Private Keys -->
+        <div class="form-group">
+            <label class="form-label">Private Keys (one per line):</label>
+            <textarea id="nc_privateKeys" class="form-textarea" placeholder="0x..."></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <button id="nc_btnStartCollection" onclick="nc_startCollection()" class="btn btn-purple btn-full">
+            🚀 Start Coin Collection
+        </button>
+
+        <!-- Progress/Logs -->
+        <div id="nc_logs" class="live-logs-section" style="margin-top: 20px;">
+            <h3>Collection Status</h3>
+            <div class="live-log-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="log-card">
+                    <div id="nc_logSuccess" class="log-count success">0</div>
+                    <div class="log-label">Success</div>
+                </div>
+                <div class="log-card">
+                    <div id="nc_logFailed" class="log-count failed">0</div>
+                    <div class="log-label">Failed</div>
+                </div>
+            </div>
+            <div id="nc_console" style="text-align: left; max-height: 150px; overflow-y: auto; font-size: 12px; border-top: 1px solid #eee; padding-top: 10px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= VIEW 6: FACE VERIFICATION CHECK ================= -->
+<div id="faceVerificationView" class="container hidden">
+    <!-- Top Back Bar -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="backToMenu()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span>hakim-io50.onrender.com</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="title">🔐 Face Verification Check</h1>
+        <p class="subtitle">Private Key ভ্যালিডেশন ও ফেস ভেরিফিকেশন চেক করুন</p>
+    </header>
+
+    <!-- Info Notice -->
+    <div class="security-notice" style="background: #eff6ff; border-left: 4px solid #3b82f6; border-color: #bfdbfe;">
+        <div class="notice-icon">ℹ️</div>
+        <div class="notice-content">
+            <strong style="color: #1e40af;">কিভাবে কাজ করে?</strong>
+            <p style="color: #1e40af;">এই টুল আপনার প্রাইভেট কি গুলো চেক করে দেখবে কোনগুলো বৈধ (ভালো) এবং কোনগুলো অবৈধ (নষ্ট)। শুধুমাত্র Private Key দেখানো হবে।</p>
+        </div>
+    </div>
+
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+            <strong>Security Notice</strong>
+            <p>All operations are performed client-side. Private keys never leave your device.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Network Selection -->
+        <div class="form-group">
+            <label class="form-label">Select Network:</label>
+            <div class="select-wrapper">
+                <select id="fv_networkSelect" class="form-select">
+                    <option value="celo" selected>✅ Celo Mainnet</option>
+                    <option value="xdc">✅ XDC (XinFin) Network</option>
+                </select>
+                <span class="select-arrow">▼</span>
+            </div>
+        </div>
+
+        <!-- Batch Size -->
+        <div class="form-group">
+            <label class="form-label">Batch Size (1-100):</label>
+            <input type="number" id="fv_batchSize" class="form-input" value="50" min="1" max="100">
+            <p class="form-hint">একসাথে কতগুলো কি চেক করবে (বেশি হলে দ্রুত হবে)</p>
+        </div>
+
+        <!-- Private Keys Input -->
+        <div class="form-group">
+            <label class="form-label">Private Keys (প্রতি লাইনে একটি):</label>
+            <textarea id="fv_privateKeys" class="form-textarea" style="min-height: 180px;" placeholder="0xYourPrivateKey1&#10;0xYourPrivateKey2&#10;0xYourPrivateKey3&#10;...&#10;&#10;১০০+ প্রাইভেট কি দিতে পারবেন"></textarea>
+            <p class="form-hint" id="fv_keyCount">0 টি কি পাওয়া গেছে</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <button id="fv_checkBtn" class="btn btn-purple btn-full" onclick="fv_startVerification()">
+            <i class="fa-solid fa-shield-check"></i>
+            <span id="fv_checkBtnText">Start Verification</span>
+        </button>
+
+        <!-- Progress -->
+        <div id="fv_progressContainer" class="tc-progress-container" style="margin-top: 15px;">
+            <div id="fv_progressBar" class="tc-progress-bar"></div>
+        </div>
+        <p id="fv_progressText" class="form-hint text-center hidden" style="margin-top: 10px;"></p>
+    </div>
+
+    <!-- Results Section (Hidden Initially) -->
+    <div id="fv_resultsSection" class="fv-results-section hidden">
+        <h3><i class="fa-solid fa-list-check"></i> Verification Results</h3>
+
+        <!-- Stats Grid -->
+        <div class="fv-stats-grid">
+            <div class="fv-stat-card">
+                <div class="fv-stat-count c-blue" id="fv_totalCount">0</div>
+                <div class="fv-stat-label">Total</div>
+            </div>
+            <div class="fv-stat-card">
+                <div class="fv-stat-count c-green" id="fv_validCount">0</div>
+                <div class="fv-stat-label">Valid (ভালো)</div>
+            </div>
+            <div class="fv-stat-card">
+                <div class="fv-stat-count c-red" id="fv_invalidCount">0</div>
+                <div class="fv-stat-label">Invalid (নষ্ট)</div>
+            </div>
+        </div>
+
+        <!-- Tab Buttons -->
+        <div class="fv-tab-buttons">
+            <button class="fv-tab-btn active" id="fv_tabValid" onclick="fv_showTab('valid')">
+                ✅ Valid Keys (<span id="fv_tabValidCount">0</span>)
+            </button>
+            <button class="fv-tab-btn" id="fv_tabInvalid" onclick="fv_showTab('invalid')">
+                ❌ Invalid Keys (<span id="fv_tabInvalidCount">0</span>)
+            </button>
+        </div>
+
+        <!-- Copy All Button -->
+        <button class="btn btn-green fv-copy-all-btn" id="fv_copyAllBtn" onclick="fv_copyAllKeys()">
+            <i class="fa-solid fa-copy"></i> সব কপি করুন
+        </button>
+
+        <!-- Keys List -->
+        <div class="fv-keys-list" id="fv_keysList">
+            <!-- Keys will be rendered here -->
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="contact-section">
+        <h2 class="contact-title">📞 Contact Information</h2>
+        <div class="contact-grid">
+            <div class="contact-item">
+                <span class="contact-label">Phone:</span>
+                <span class="contact-value">01318452724</span>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Facebook:</span>
+                <a href="https://facebook.com/hakim5050" target="_blank" class="contact-link">hakim5050</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">Telegram:</span>
+                <a href="https://t.me/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+            <div class="contact-item">
+                <span class="contact-label">X (Twitter):</span>
+                <a href="https://twitter.com/hakim5090" target="_blank" class="contact-link">@hakim5090</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Problematic Keys Modal -->
+<div id="problematicKeysModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>🚫 Whitelist নয় (<span id="modalNotWhitelistedCount">0</span>)</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <button id="copyAllProblematicBtn" class="modal-copy-all btn-full">সব কপি করুন</button>
+            <div class="modal-key-toggle">
+                <button id="showPrivateKeyToggleBtn" class="btn active">🔑 Private Key দেখুন</button>
+                <button id="showAddressToggleBtn" class="btn">📍 Address দেখুন</button>
+            </div>
+            <p>নিচে প্রতিটি ব্যর্থ কী স্বাভাবিক Private Key ফরম্যাটে দেখাবে। প্রতিটি লাইনের ডান পাশে একটি "Copy" বাটন দেখাবে। এটিতে ক্লিক করলে ওই নির্দিষ্ট কী কপি হয়ে যাবে।</p>
+            <div id="problematicKeysList" class="addresses-list"></div>
+        </div>
+        <div class="modal-actions">
+            <button id="closeProblematicModalBtn" class="btn btn-orange">বন্ধ করুন</button>
+            <button id="retryProblematicBtn" class="btn btn-purple">পুনরায় চেষ্টা করুন</button>
+        </div>
+    </div>
+</div>
+
+<!-- Addresses Modal -->
+<div id="addressesModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Derived Addresses</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="addressesList" class="addresses-list"></div>
+        </div>
+        <div class="modal-actions">
+            <button id="closeAddressesModalBtn" class="btn btn-orange">বন্ধ করুন</button>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p class="loading-text">Processing...</p>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ================= JAVASCRIPT ================= -->
+<script>
+    // ==========================================
+    // NAVIGATION LOGIC
+    // ==========================================
+
+    function openBatchClaim() {
+        hideAllViews();
+        document.getElementById('batchClaimView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function openMultiSender() {
+        hideAllViews();
+        document.getElementById('multiSenderView').classList.remove('hidden');
+        window.scrollTo(0,0);
+        ms_updateProvider();
+    }
+
+    function openTokenCollection() {
+        hideAllViews();
+        document.getElementById('tokenCollectionView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function openNativeCoinCollection() {
+        hideAllViews();
+        document.getElementById('nativeCoinCollectionView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function openBalanceChecker() {
+        hideAllViews();
+        document.getElementById('walletBalanceCheckerView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function openFaceVerification() {
+        hideAllViews();
+        document.getElementById('faceVerificationView').classList.remove('hidden');
+        window.scrollTo(0,0);
+        fv_updateKeyCount();
+    }
+
+    function openSwapTool() {
+        hideAllViews();
+        document.getElementById('swapView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function hideAllViews() {
+        document.getElementById('mainMenuView').classList.add('hidden');
+        document.getElementById('batchClaimView').classList.add('hidden');
+        document.getElementById('multiSenderView').classList.add('hidden');
+        document.getElementById('tokenCollectionView').classList.add('hidden');
+        document.getElementById('nativeCoinCollectionView').classList.add('hidden');
+        document.getElementById('walletBalanceCheckerView').classList.add('hidden');
+        document.getElementById('faceVerificationView').classList.add('hidden');
+        document.getElementById('swapView').classList.add('hidden');
+    }
+
+    function backToMenu() {
+        hideAllViews();
+        document.getElementById('mainMenuView').classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    // ==========================================
+    // SWAP LOGIC (NEW)
+    // ==========================================
+
+    function swap_changeNetwork() {
+        const network = document.getElementById('swap_network').value;
+        const iframe = document.getElementById('swap_iframe');
+        
+        // Show loading state
+        const loadingDiv = document.getElementById('swap_loading');
+        loadingDiv.style.display = "flex";
+
+        if(network === 'celo') {
+            // Uniswap on Celo
+            iframe.src = "https://app.uniswap.org/#/swap?chain=celo";
+        } else {
+            // XSpswap on XDC
+            iframe.src = "https://app.xspswap.finance/swap"; 
+        }
+
+        // Hide loading after a short delay (simulated load)
+        setTimeout(() => {
+            loadingDiv.style.display = "none";
+        }, 2000);
+    }
+
+    function swap_connectWallet() {
+        const pk = document.getElementById('swap_privateKey').value.trim();
+        const status = document.getElementById('swap_walletStatus');
+        const addrSpan = document.getElementById('swap_walletAddress');
+
+        if(!pk) {
+            showToast("Private Key দিন!", "error");
+            return;
+        }
+
+        try {
+            // Validate key format
+            let cleanKey = pk.startsWith('0x') ? pk : '0x' + pk;
+            const wallet = new ethers.Wallet(cleanKey);
+            
+            addrSpan.textContent = wallet.address.substring(0,6) + "..." + wallet.address.substring(38);
+            status.classList.remove('hidden');
+            showToast("Wallet Verified! Now connect inside the frame.", "success");
+        } catch(e) {
+            showToast("Invalid Private Key", "error");
+            status.classList.add('hidden');
+        }
+    }
+
+    function swap_useMasterKey() {
+        const key = prompt("Enter Master Private Key:");
+        if(key) {
+            document.getElementById('swap_privateKey').value = key;
+            swap_connectWallet();
+        }
+    }
+
+    // ==========================================
+    // WALLET BALANCE CHECKER LOGIC
+    // ==========================================
+
+    const WBC_CONFIG = {
+        celo: {
+            rpc: 'https://forno.celo.org',
+            token: '0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A', // G$ on Celo
+            nativeSymbol: 'CELO'
+        },
+        xdc: {
+            rpc: 'https://rpc.xinfin.network',
+            token: '0xEC2136843a983885AebF2feB3931F73A8eBEe50c', // G$ on XDC (Example, verify if needed)
+            nativeSymbol: 'XDC'
+        }
+    };
+
+    function wbc_updateNetworkDetails() {
+        const network = document.getElementById('wbc_networkSelect').value;
+        if(WBC_CONFIG[network]) {
+            document.getElementById('wbc_rpcUrl').value = WBC_CONFIG[network].rpc;
+            document.getElementById('wbc_contractAddress').value = WBC_CONFIG[network].token;
+        }
+    }
+
+    function wbc_validateAndClean() {
+        const textarea = document.getElementById('wbc_privateKeys');
+        let keys = textarea.value.split('\n');
+        let validKeys = keys.map(key => key.trim()).filter(key => key.startsWith('0x') && key.length === 66);
+        textarea.value = validKeys.join('\n');
+        
+        if (validKeys.length > 0) {
+            showToast(`✅ Found ${validKeys.length} valid keys!`, 'success');
+        } else {
+            showToast("❌ No valid keys found!", 'error');
+        }
+    }
+
+    async function wbc_checkBalances() {
+        const rpc = document.getElementById('wbc_rpcUrl').value;
+        const tokenAddr = document.getElementById('wbc_contractAddress').value.trim();
+        const keys = document.getElementById('wbc_privateKeys').value.trim().split('\n').filter(k => k);
+        const networkKey = document.getElementById('wbc_networkSelect').value;
+        const nativeSym = WBC_CONFIG[networkKey] ? WBC_CONFIG[networkKey].nativeSymbol : 'ETH';
+
+        if(keys.length === 0) { showToast("Enter Private Keys!", "error"); return; }
+        
+        const btn = document.getElementById('wbc_checkBtn');
+        btn.disabled = true;
+        btn.innerText = "Checking...";
+        
+        const resultsArea = document.getElementById('wbc_resultsArea');
+        const list = document.getElementById('wbc_resultsList');
+        resultsArea.classList.remove('hidden');
+        list.innerHTML = '';
+
+        const provider = new ethers.providers.JsonRpcProvider(rpc);
+        const abi = ["function balanceOf(address) view returns (uint256)"];
+        
+        // Process in batches of 10
+        const batchSize = 10;
+        
+        for (let i = 0; i < keys.length; i += batchSize) {
+            const batch = keys.slice(i, i + batchSize);
+            await Promise.all(batch.map(async (key, idx) => {
+                const globalIndex = i + idx + 1;
+                const div = document.createElement('div');
+                div.className = "text-sm border-b pb-1 mb-1 last:border-0";
+                
+                try {
+                    const wallet = new ethers.Wallet(key, provider);
+                    
+                    // Native Balance
+                    const nativeBalBN = await wallet.getBalance();
+                    const nativeBal = parseFloat(ethers.utils.formatEther(nativeBalBN)).toFixed(4);
+                    
+                    // Token Balance
+                    let tokenBal = "0.00";
+                    if(tokenAddr) {
+                        const contract = new ethers.Contract(tokenAddr, abi, provider);
+                        const tBalBN = await contract.balanceOf(wallet.address);
+                        tokenBal = parseFloat(ethers.utils.formatEther(tBalBN)).toFixed(2);
+                    }
+
+                    div.innerHTML = `
+                        <div class="flex justify-between">
+                            <span class="font-bold text-gray-600">#${globalIndex}</span>
+                            <span class="font-mono text-xs text-gray-500">${wallet.address.substring(0,6)}...${wallet.address.substring(38)}</span>
+                        </div>
+                        <div class="flex justify-between mt-1">
+                            <span class="text-green-600 font-semibold">${nativeBal} ${nativeSym}</span>
+                            <span class="text-blue-600 font-semibold">${tokenBal} G$</span>
+                        </div>
+                    `;
+                } catch(e) {
+                    div.innerHTML = `<span class="text-red-500">Error checking #${globalIndex}</span>`;
+                }
+                list.appendChild(div);
+            }));
+            await delay(100);
+        }
+
+        btn.disabled = false;
+        btn.innerText = "Check Balances Now";
+        showToast("Check Complete!", "success");
+    }
+
+    // ==========================================
+    // FACE VERIFICATION LOGIC (NEW)
+    // ==========================================
+
+    // Network configs for Face Verification
+    const FV_NETWORKS = {
+        celo: {
+            name: 'Celo Mainnet',
+            rpcUrl: 'https://forno.celo.org',
+            chainId: 42220,
+            identityContract: '0xC361A6E67822a0EDc17D899227dd9FC50BD62F42' // GoodDollar Identity Contract
+        },
+        xdc: {
+            name: 'XDC Network',
+            rpcUrl: 'https://rpc.xinfin.network',
+            chainId: 50,
+            identityContract: '0xC361A6E67822a0EDc17D899227dd9FC50BD62F42'
+        }
+    };
+
+    // Identity Contract ABI (for checking whitelisted/verified status)
+    const IDENTITY_ABI = [
+        "function isWhitelisted(address _account) view returns (bool)",
+        "function getWhitelistedRoot(address _account) view returns (address)"
+    ];
+
+    // State for Face Verification
+    let fv_validKeys = [];
+    let fv_invalidKeys = [];
+    let fv_currentTab = 'valid';
+    let fv_isProcessing = false;
+
+    // Update key count on input
+    document.getElementById('fv_privateKeys').addEventListener('input', fv_updateKeyCount);
+
+    function fv_updateKeyCount() {
+        const textarea = document.getElementById('fv_privateKeys');
+        const keys = textarea.value.split('\n').filter(k => k.trim().length > 0);
+        document.getElementById('fv_keyCount').textContent = `${keys.length} টি কি পাওয়া গেছে`;
+    }
+
+    async function fv_startVerification() {
+        if (fv_isProcessing) return;
+
+        const rawInput = document.getElementById('fv_privateKeys').value.trim();
+        if (!rawInput) {
+            showToast('Private Keys দিন', 'error');
+            return;
+        }
+
+        const network = document.getElementById('fv_networkSelect').value;
+        const networkConfig = FV_NETWORKS[network];
+        const batchSize = parseInt(document.getElementById('fv_batchSize').value) || 50;
+
+        // Parse keys
+        const lines = rawInput.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+        if (lines.length === 0) {
+            showToast('কোনো কি পাওয়া যায়নি', 'error');
+            return;
+        }
+
+        // Reset state
+        fv_validKeys = [];
+        fv_invalidKeys = [];
+        fv_isProcessing = true;
+
+        // Update UI
+        const btn = document.getElementById('fv_checkBtn');
+        const btnText = document.getElementById('fv_checkBtnText');
+        const progressContainer = document.getElementById('fv_progressContainer');
+        const progressBar = document.getElementById('fv_progressBar');
+        const progressText = document.getElementById('fv_progressText');
+
+        btn.disabled = true;
+        btnText.innerHTML = '<div class="tc-loader" style="border-top-color: white; width: 16px; height: 16px;"></div> Checking...';
+        progressContainer.style.display = 'block';
+        progressText.classList.remove('hidden');
+        progressBar.style.width = '0%';
+
+        try {
+            const provider = new ethers.providers.JsonRpcProvider(networkConfig.rpcUrl);
+
+            let processed = 0;
+            const totalKeys = lines.length;
+
+            // Process in batches
+            for (let i = 0; i < lines.length; i += batchSize) {
+                const batch = lines.slice(i, i + batchSize);
+
+                const batchPromises = batch.map(async (line) => {
+                    const result = await fv_checkSingleKey(line, provider, networkConfig);
+
+                    if (result.isValid) {
+                        fv_validKeys.push({
+                            privateKey: result.privateKey,
+                            reason: result.reason || 'Valid key'
+                        });
+                    } else {
+                        fv_invalidKeys.push({
+                            privateKey: result.originalKey,
+                            reason: result.reason || 'Invalid key'
+                        });
+                    }
+
+                    processed++;
+                    const percent = (processed / totalKeys) * 100;
+                    progressBar.style.width = percent + '%';
+                    progressText.textContent = `চেক করা হচ্ছে: ${processed} / ${totalKeys}`;
+                });
+
+                await Promise.all(batchPromises);
+                await delay(100); // Small delay between batches
+            }
+
+            // Show results
+            fv_showResults();
+            showToast(`সম্পন্ন! ভালো: ${fv_validKeys.length}, নষ্ট: ${fv_invalidKeys.length}`, 'success');
+
+        } catch (error) {
+            console.error('Verification error:', error);
+            showToast('Error: ' + error.message, 'error');
+        } finally {
+            fv_isProcessing = false;
+            btn.disabled = false;
+            btnText.innerHTML = '<i class="fa-solid fa-shield-check"></i> Start Verification';
+            progressContainer.style.display = 'none';
+            progressText.classList.add('hidden');
+        }
+    }
+
+    async function fv_checkSingleKey(keyString, provider, networkConfig) {
+        const result = {
+            isValid: false,
+            privateKey: null,
+            originalKey: keyString,
+            reason: ''
+        };
+
+        try {
+            // Clean and format the key
+            let cleanKey = keyString.replace(/\s/g, '');
+            if (!cleanKey.startsWith('0x')) {
+                cleanKey = '0x' + cleanKey;
+            }
+
+            // Check if it's a valid hex string
+            if (cleanKey.length !== 66 || !/^0x[0-9a-fA-F]{64}$/.test(cleanKey)) {
+                result.reason = 'Invalid key format';
+                return result;
+            }
+
+            const wallet = new ethers.Wallet(cleanKey);
+            result.privateKey = cleanKey; 
+
+            try {
+                const identityContract = new ethers.Contract(
+                    networkConfig.identityContract,
+                    IDENTITY_ABI,
+                    provider
+                );
+
+                const isWhitelisted = await identityContract.isWhitelisted(wallet.address);
+
+                if (isWhitelisted) {
+                    result.isValid = true;
+                    result.reason = 'Face Verified ✓';
+                } else {
+                    result.isValid = false;
+                    result.reason = 'Not Face Verified (Whitelisted False) ❌';
+                }
+            } catch (contractError) {
+                result.isValid = false;
+                result.reason = 'Network/Contract Error';
+            }
+
+        } catch (error) {
+            result.reason = 'Invalid private key format';
+            result.isValid = false;
+        }
+
+        return result;
+    }
+
+    function fv_showResults() {
+        const resultsSection = document.getElementById('fv_resultsSection');
+        resultsSection.classList.remove('hidden');
+
+        // Update stats
+        document.getElementById('fv_totalCount').textContent = fv_validKeys.length + fv_invalidKeys.length;
+        document.getElementById('fv_validCount').textContent = fv_validKeys.length;
+        document.getElementById('fv_invalidCount').textContent = fv_invalidKeys.length;
+        document.getElementById('fv_tabValidCount').textContent = fv_validKeys.length;
+        document.getElementById('fv_tabInvalidCount').textContent = fv_invalidKeys.length;
+
+        // Show valid tab by default
+        fv_showTab('valid');
+
+        // Scroll to results
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function fv_showTab(tab) {
+        fv_currentTab = tab;
+
+        // Update tab buttons
+        document.getElementById('fv_tabValid').classList.toggle('active', tab === 'valid');
+        document.getElementById('fv_tabInvalid').classList.toggle('active', tab === 'invalid');
+
+        // Update copy button text
+        const copyBtn = document.getElementById('fv_copyAllBtn');
+        if (tab === 'valid') {
+            copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> সব ভালো কি কপি করুন (' + fv_validKeys.length + ')';
+            copyBtn.className = 'btn btn-green fv-copy-all-btn';
+        } else {
+            copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> সব নষ্ট কি কপি করুন (' + fv_invalidKeys.length + ')';
+            copyBtn.className = 'btn btn-red fv-copy-all-btn';
+        }
+
+        // Render keys list
+        fv_renderKeysList();
+    }
+
+    function fv_renderKeysList() {
+        const listContainer = document.getElementById('fv_keysList');
+        const keys = fv_currentTab === 'valid' ? fv_validKeys : fv_invalidKeys;
+        const isValid = fv_currentTab === 'valid';
+
+        if (keys.length === 0) {
+            listContainer.innerHTML = `
+                <div class="fv-empty-state">
+                    <i class="fa-solid ${isValid ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                    <p>${isValid ? 'কোনো ভালো কি পাওয়া যায়নি' : 'কোনো নষ্ট কি পাওয়া যায়নি'}</p>
+                </div>
+            `;
+            return;
+        }
+
+        listContainer.innerHTML = keys.map((item, index) => `
+            <div class="fv-key-item">
+                <span class="fv-key-index ${isValid ? '' : 'invalid'}">${index + 1}</span>
+                <div class="fv-key-content">
+                    <div class="fv-key-text">${item.privateKey}</div>
+                    ${!isValid ? `<div class="fv-key-reason">${item.reason}</div>` : ''}
+                </div>
+                <button class="fv-key-copy-btn" onclick="fv_copySingleKey('${item.privateKey}')">
+                    <i class="fa-solid fa-copy"></i> Copy
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function fv_copySingleKey(key) {
+        copyToClipboard(key);
+        showToast('Private Key কপি করা হয়েছে!', 'success');
+    }
+
+    function fv_copyAllKeys() {
+        const keys = fv_currentTab === 'valid' ? fv_validKeys : fv_invalidKeys;
+        const allKeys = keys.map(k => k.privateKey).join('\n');
+        copyToClipboard(allKeys);
+        showToast(`${keys.length} টি Private Key কপি করা হয়েছে!`, 'success');
+    }
+
+    // ==========================================
+    // BATCH COIN COLLECTION (NATIVE) LOGIC
+    // ==========================================
+
+    function nc_updateRpc() {
+        document.getElementById('nc_rpcUrl').value = document.getElementById('nc_networkSelect').value;
+    }
+
+    async function nc_startCollection() {
+        const rpc = document.getElementById('nc_rpcUrl').value;
+        const destAddress = document.getElementById('nc_destWallet').value.trim();
+        const keys = document.getElementById('nc_privateKeys').value.trim().split('\n').map(k => k.trim()).filter(k => k);
+
+        if(!destAddress || !ethers.utils.isAddress(destAddress)) {
+            showToast("সঠিক রিসিভার এড্রেস দিন", "error");
+            return;
+        }
+
+        if(keys.length === 0) {
+            showToast("Private Keys দিন", "error");
+            return;
+        }
+
+        if(!confirm(`⚠️ আপনি ${keys.length}টি ওয়ালেট থেকে সব Native Coin (যেমন: CELO/XDC) এই ঠিকানায় পাঠাতে চাচ্ছেন:\n${destAddress}\n\nGas Fee কেটে বাকি সব পাঠানো হবে। নিশ্চিত?`)) {
+            return;
+        }
+
+        document.getElementById('nc_btnStartCollection').disabled = true;
+        document.getElementById('nc_logs').classList.add('show-logs');
+        document.getElementById('nc_console').innerHTML = '';
+        document.getElementById('nc_logSuccess').innerText = '0';
+        document.getElementById('nc_logFailed').innerText = '0';
+
+        const provider = new ethers.providers.JsonRpcProvider(rpc);
+        let success = 0, failed = 0;
+
+        // Use standard gas limit for native transfer
+        const gasLimit = ethers.BigNumber.from(21000); 
+
+        for(let i=0; i<keys.length; i++) {
+            const key = keys[i];
+            const logLine = document.createElement('div');
+            logLine.style.marginBottom = "4px";
+
+            try {
+                const wallet = new ethers.Wallet(key, provider);
+                const balance = await wallet.getBalance();
+                const gasPrice = await provider.getGasPrice();
+                const gasCost = gasPrice.mul(gasLimit);
+
+                if(balance.lte(gasCost)) {
+                    throw new Error("অপর্যাপ্ত ব্যালেন্স (Gas Fee এর চেয়ে কম)");
+                }
+
+                const amountToSend = balance.sub(gasCost);
+                
+                const tx = await wallet.sendTransaction({
+                    to: destAddress,
+                    value: amountToSend,
+                    gasLimit: gasLimit,
+                    gasPrice: gasPrice
+                });
+
+                const sentAmount = ethers.utils.formatEther(amountToSend);
+                logLine.innerHTML = `<span class="text-green-600">✅ ${i+1}. Sent ${parseFloat(sentAmount).toFixed(4)} Coins (Tx: ${tx.hash.substr(0,8)}...)</span>`;
+                success++;
+                document.getElementById('nc_logSuccess').innerText = success;
+
+            } catch(e) {
+                console.error(e);
+                logLine.innerHTML = `<span class="text-red-500">❌ ${i+1}. Failed: ${e.message.includes('insufficient') ? 'Low Balance' : e.message}</span>`;
+                failed++;
+                document.getElementById('nc_logFailed').innerText = failed;
+            }
+
+            document.getElementById('nc_console').prepend(logLine);
+            await delay(100); 
+        }
+
+        document.getElementById('nc_btnStartCollection').disabled = false;
+        showToast("Coin Collection Completed!", "success");
+    }
+
+
+    // ==========================================
+    // BATCH CLAIM LOGIC (UNCHANGED)
+    // ==========================================
+
+    // Network Configurations
+    const NETWORKS = {
+        celo: { name: 'Celo Mainnet', rpcUrl: 'https://forno.celo.org', chainId: 42220, symbol: 'CELO', explorer: 'https://celoscan.io/tx/', contractAddress: '0x43d72Ff17701B2DA814620735C39C620Ce0ea4A1' },
+        xdc: { name: 'XDC Network', rpcUrl: 'https://rpc.xinfin.network', chainId: 50, symbol: 'XDC', explorer: 'https://explorer.xinfin.network/tx/', contractAddress: '0x43d72Ff17701B2DA814620735C39C620Ce0ea4A1' }
+    };
+
+    // UBIScheme Contract ABI
+    const UBI_ABI = [
+        { "inputs": [], "name": "claim", "outputs": [{"internalType": "bool", "name": "", "type": "bool"}], "stateMutability": "nonpayable", "type": "function" },
+        { "inputs": [{"internalType": "address", "name": "_address", "type": "address"}], "name": "checkEntitlement", "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}], "stateMutability": "view", "type": "function" },
+        { "inputs": [], "name": "isActive", "outputs": [{"internalType": "bool", "name": "", "type": "bool"}], "stateMutability": "view", "type": "function" }
+    ];
+
+    // DOM Elements
+    const elements = {
+        networkSelect: document.getElementById('networkSelect'),
+        rpcUrl: document.getElementById('rpcUrl'),
+        contractAddress: document.getElementById('contractAddress'),
+        batchSize: document.getElementById('batchSize'),
+        privateKeys: document.getElementById('privateKeys'),
+        validateBtn: document.getElementById('validateBtn'),
+        showAddressesBtn: document.getElementById('showAddressesBtn'),
+        runClaimBtn: document.getElementById('runClaimBtn'),
+        notWhitelistedBtn: document.getElementById('notWhitelistedBtn'),
+        notWhitelistedCount: document.getElementById('notWhitelistedCount'),
+        liveLogsSection: document.getElementById('liveLogsSection'),
+        logTotal: document.getElementById('logTotal'),
+        logSuccess: document.getElementById('logSuccess'),
+        logFailed: document.getElementById('logFailed'),
+        processingStatus: document.getElementById('processingStatus'),
+        addressesModal: document.getElementById('addressesModal'),
+        addressesList: document.getElementById('addressesList'),
+        closeAddressesModalBtn: document.getElementById('closeAddressesModalBtn'),
+        problematicKeysModal: document.getElementById('problematicKeysModal'),
+        modalNotWhitelistedCount: document.getElementById('modalNotWhitelistedCount'),
+        copyAllProblematicBtn: document.getElementById('copyAllProblematicBtn'),
+        showPrivateKeyToggleBtn: document.getElementById('showPrivateKeyToggleBtn'),
+        showAddressToggleBtn: document.getElementById('showAddressToggleBtn'),
+        problematicKeysList: document.getElementById('problematicKeysList'),
+        closeProblematicModalBtn: document.getElementById('closeProblematicModalBtn'),
+        retryProblematicBtn: document.getElementById('retryProblematicBtn'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        toast: document.getElementById('toast')
+    };
+
+    // State variables
+    let validatedKeys = [];
+    let problematicKeys = [];
+    let currentNetwork = NETWORKS.celo;
+    let showPrivateKeyInModal = true;
+
+    // Initialize Application
+    function init() {
+        setupEventListeners();
+        updateNetworkConfig();
+        resetLiveLogs();
+        toggleActionButtons(true);
+    }
+
+    // Event Listeners
+    function setupEventListeners() {
+        elements.networkSelect.addEventListener('change', handleNetworkChange);
+        elements.validateBtn.addEventListener('click', validateAndClean);
+        elements.showAddressesBtn.addEventListener('click', showAddresses);
+        elements.runClaimBtn.addEventListener('click', runBatchClaim);
+        elements.notWhitelistedBtn.addEventListener('click', showProblematicKeysModal);
+
+        document.querySelectorAll('.modal .modal-close').forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.target.closest('.modal').classList.add('hidden');
+            });
+        });
+        elements.closeAddressesModalBtn.addEventListener('click', () => elements.addressesModal.classList.add('hidden'));
+        elements.closeProblematicModalBtn.addEventListener('click', () => elements.problematicKeysModal.classList.add('hidden'));
+
+        [elements.addressesModal, elements.problematicKeysModal].forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        });
+
+        elements.showPrivateKeyToggleBtn.addEventListener('click', () => {
+            showPrivateKeyInModal = true;
+            elements.showPrivateKeyToggleBtn.classList.add('active');
+            elements.showAddressToggleBtn.classList.remove('active');
+            renderProblematicKeysList();
+        });
+        elements.showAddressToggleBtn.addEventListener('click', () => {
+            showPrivateKeyInModal = false;
+            elements.showAddressToggleBtn.classList.add('active');
+            elements.showPrivateKeyToggleBtn.classList.remove('active');
+            renderProblematicKeysList();
+        });
+        elements.copyAllProblematicBtn.addEventListener('click', copyAllProblematicKeys);
+        elements.retryProblematicBtn.addEventListener('click', retryProblematicKeys);
+    }
+
+    function handleNetworkChange() {
+        const network = elements.networkSelect.value;
+        currentNetwork = NETWORKS[network] || NETWORKS.celo;
+        updateNetworkConfig();
+    }
+
+    function updateNetworkConfig() {
+        elements.rpcUrl.value = currentNetwork.rpcUrl;
+        elements.contractAddress.value = currentNetwork.contractAddress;
+        resetLiveLogs();
+    }
+
+    function resetLiveLogs() {
+        elements.logTotal.textContent = '0';
+        elements.logSuccess.textContent = '0';
+        elements.logFailed.textContent = '0';
+        elements.processingStatus.textContent = '';
+        // Hide logs initially
+        elements.liveLogsSection.classList.remove('show-logs');
+        elements.notWhitelistedBtn.classList.add('hidden');
+        elements.notWhitelistedCount.textContent = '0';
+        problematicKeys = [];
+    }
+
+    function toggleActionButtons(enable) {
+        elements.validateBtn.disabled = !enable;
+        elements.showAddressesBtn.disabled = !enable;
+        elements.runClaimBtn.disabled = !enable;
+    }
+
+    function validateAndClean() {
+        const rawInput = elements.privateKeys.value.trim();
+
+        if (!rawInput) {
+            showToast('Private Keys দিন', 'error');
+            return;
+        }
+
+        showLoading(true);
+        validatedKeys = [];
+        problematicKeys = [];
+
+        try {
+            const lines = rawInput.split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            const uniqueKeysMap = new Map();
+
+            lines.forEach((line, index) => {
+                try {
+                    const cleanKey = line.replace(/\s/g, '');
+                    const finalKey = cleanKey.startsWith('0x') ? cleanKey : '0x' + cleanKey;
+
+                    const wallet = new ethers.Wallet(finalKey);
+
+                    if (!uniqueKeysMap.has(wallet.address)) {
+                        uniqueKeysMap.set(wallet.address, {
+                            privateKey: finalKey,
+                            address: wallet.address,
+                            originalLine: index + 1
+                        });
+                    }
+                } catch (err) {
+                    problematicKeys.push({
+                        privateKey: line,
+                        address: 'Invalid Key',
+                        reason: `লাইন ${index + 1}: ${err.message}`
+                    });
+                }
+            });
+
+            validatedKeys = Array.from(uniqueKeysMap.values());
+            elements.privateKeys.value = validatedKeys.map(k => k.privateKey).join('\n');
+
+            showLoading(false);
+            resetLiveLogs();
+
+            if (problematicKeys.length > 0) {
+                elements.notWhitelistedCount.textContent = problematicKeys.length;
+                elements.notWhitelistedBtn.classList.remove('hidden');
+                showToast(`সফলভাবে ${validatedKeys.length}টি কী যাচাই করা হয়েছে। ${problematicKeys.length}টি ত্রুটিযুক্ত কী পাওয়া গেছে।`, 'warning');
+            } else {
+                elements.notWhitelistedBtn.classList.add('hidden');
+                showToast(`সফলভাবে ${validatedKeys.length}টি অনন্য কী যাচাই করা হয়েছে!`, 'success');
+            }
+
+        } catch (err) {
+            showLoading(false);
+            showToast('যাচাইকরণ ব্যর্থ: ' + err.message, 'error');
+        }
+    }
+
+    function showAddresses() {
+        if (validatedKeys.length === 0) {
+            validateAndClean();
+            if (validatedKeys.length === 0 && elements.privateKeys.value.trim() === '') {
+                showToast('প্রথমে Private Keys দিন', 'error');
+                return;
+            }
+        }
+
+        if (validatedKeys.length === 0) {
+            showToast('কোনো বৈধ Private Key পাওয়া যায়নি', 'error');
+            return;
+        }
+
+        elements.addressesList.innerHTML = validatedKeys.map((key, index) => `
+            <div class="modal-item">
+                <span class="modal-item-index">${index + 1}</span>
+                <div class="modal-item-content">
+                    <div class="modal-item-address">${key.address}</div>
+                </div>
+            </div>
+        `).join('');
+
+        elements.addressesModal.classList.remove('hidden');
+    }
+
+    async function runBatchClaim() {
+        if (validatedKeys.length === 0) {
+            validateAndClean();
+            if (validatedKeys.length === 0) {
+                showToast('প্রথমে Private Keys যাচাই করুন', 'error');
+                return;
+            }
+        }
+
+        const confirmed = confirm(
+            `আপনি ${validatedKeys.length}টি ওয়ালেট ${currentNetwork.name} এ প্রক্রিয়া করতে চলেছেন।\n\n` +
+            `এতে কিছু Gas Fee প্রয়োজন হবে।\n\n` +
+            `আপনি কি চালিয়ে যেতে চান?`
+        );
+
+        if (!confirmed) return;
+
+        toggleActionButtons(false);
+
+        // Show Live Logs with Animation
+        elements.liveLogsSection.classList.add('show-logs');
+        resetLiveLogs();
+
+        // Re-add show class immediately after reset because reset removes it
+        setTimeout(() => {
+             elements.liveLogsSection.classList.add('show-logs');
+        }, 50);
+
+        elements.notWhitelistedBtn.classList.add('hidden');
+
+        let totalProcessed = 0;
+        let successfulClaims = 0;
+        let failedClaims = 0;
+        problematicKeys = [];
+
+        elements.logTotal.textContent = validatedKeys.length;
+        elements.processingStatus.textContent = `প্রসেসিং: 0 / ${validatedKeys.length}`;
+
+        const rpc = elements.rpcUrl.value;
+        const contractAddr = elements.contractAddress.value;
+        const provider = new ethers.providers.JsonRpcProvider(rpc);
+        const batchSize = parseInt(elements.batchSize.value) || 100;
+
+        showLoading(true, 'ক্লেম প্রসেসিং চলছে...');
+
+        for (let i = 0; i < validatedKeys.length; i += batchSize) {
+            const batch = validatedKeys.slice(i, i + batchSize);
+            const batchPromises = batch.map(async (keyData) => {
+                totalProcessed++;
+                elements.processingStatus.textContent = `প্রসেসিং: ${totalProcessed} / ${validatedKeys.length}`;
+
+                const result = await processSingleClaim(keyData, provider, contractAddr);
+
+                if (result.success) {
+                    successfulClaims++;
+                    elements.logSuccess.textContent = successfulClaims;
+                } else {
+                    failedClaims++;
+                    elements.logFailed.textContent = failedClaims;
+                    problematicKeys.push({
+                        privateKey: keyData.privateKey,
+                        address: keyData.address,
+                        reason: result.message
+                    });
+                }
+                await delay(100);
+            });
+            await Promise.allSettled(batchPromises);
+            await delay(500);
+        }
+
+        showLoading(false);
+        toggleActionButtons(true);
+        elements.processingStatus.textContent = `প্রসেসিং সম্পন্ন।`;
+
+        if (problematicKeys.length > 0) {
+            elements.notWhitelistedCount.textContent = problematicKeys.length;
+            elements.notWhitelistedBtn.classList.remove('hidden');
+            showToast(`সম্পন্ন: ${successfulClaims}টি সফল, ${failedClaims}টি ব্যর্থ। Whitelist নয় (${problematicKeys.length}) দেখুন।`, 'warning');
+        } else {
+            elements.notWhitelistedBtn.classList.add('hidden');
+            showToast(`সকল ${successfulClaims}টি ক্লেইম সফলভাবে সম্পন্ন হয়েছে!`, 'success');
+        }
+    }
+
+    async function processSingleClaim(keyData, provider, contractAddr) {
+        const result = {
+            success: false,
+            txHash: null,
+            message: ''
+        };
+
+        try {
+            const wallet = new ethers.Wallet(keyData.privateKey, provider);
+            const contract = new ethers.Contract(contractAddr, UBI_ABI, wallet);
+
+            // Using your exact ethers logic that worked!
+            try {
+                const entitlement = await contract.checkEntitlement(wallet.address);
+                if (entitlement.eq(0)) {
+                    result.message = 'ক্লেম করার যোগ্যতা নেই (No entitlement)';
+                    return result;
+                }
+            } catch (e) {}
+
+            const tx = await contract.claim({
+                gasLimit: 500000
+            });
+
+            result.success = true;
+            result.txHash = tx.hash;
+            result.message = `সফল! TX: ${tx.hash.slice(0, 10)}...`;
+
+        } catch (err) {
+            let errorMessage = err.message || 'অজানা ত্রুটি';
+            if (err.code === 'INSUFFICIENT_FUNDS') {
+                errorMessage = 'অপর্যাপ্ত Gas Fee';
+            } else if (err.code === 'TRANSACTION_REPLACED' && err.replacement && err.receipt && err.receipt.status === 1) {
+                result.success = true;
+                result.txHash = err.replacement.hash;
+                result.message = `সফল (TX প্রতিস্থাপন): ${err.replacement.hash.slice(0, 10)}...`;
+                return result; // Early return for replacement success
+            } else if (err.reason) {
+                errorMessage = err.reason;
+            } else if (errorMessage.includes("insufficient funds for gas")) {
+                errorMessage = "অপর্যাপ্ত Gas Fee";
+            } else if (errorMessage.includes("Already claimed")) {
+                errorMessage = "আজকের ক্লেইম ইতিমধ্যেই করা হয়েছে";
+            }
+            result.message = errorMessage;
+        }
+        return result;
+    }
+
+    function showProblematicKeysModal() {
+        if (problematicKeys.length === 0) {
+            showToast('কোনো Whitelist নয় কী পাওয়া যায়নি।', 'info');
+            elements.notWhitelistedBtn.classList.add('hidden');
+            return;
+        }
+        elements.modalNotWhitelistedCount.textContent = problematicKeys.length;
+        renderProblematicKeysList();
+        elements.problematicKeysModal.classList.remove('hidden');
+    }
+
+    function renderProblematicKeysList() {
+        elements.problematicKeysList.innerHTML = problematicKeys.map((item, index) => `
+            <div class="modal-item">
+                <span class="modal-item-index">${index + 1}</span>
+                <div class="modal-item-content">
+                    ${showPrivateKeyInModal ? `<div class="modal-item-key">${item.privateKey}</div>` : `<div class="modal-item-address">${item.address}</div>`}
+                    <div class="modal-item-reason">Reason: ${item.reason}</div>
+                </div>
+                <button class="modal-item-copy" data-copy-value="${showPrivateKeyInModal ? item.privateKey : item.address}">কপি করুন</button>
+            </div>
+        `).join('');
+
+        elements.problematicKeysList.querySelectorAll('.modal-item-copy').forEach(button => {
+            button.addEventListener('click', (e) => {
+                copyToClipboard(e.target.dataset.copyValue);
+                showToast('কপি করা হয়েছে!', 'success');
+            });
+        });
+    }
+
+    function copyAllProblematicKeys() {
+        const textToCopy = problematicKeys.map(item => showPrivateKeyInModal ? item.privateKey : item.address).join('\n');
+        copyToClipboard(textToCopy);
+        showToast('সব কী/অ্যাড্রেস কপি করা হয়েছে!', 'success');
+    }
+
+    function retryProblematicKeys() {
+        if (problematicKeys.length === 0) return;
+        const keysToRetry = problematicKeys.map(item => item.privateKey).join('\n');
+        elements.privateKeys.value = keysToRetry;
+        elements.problematicKeysModal.classList.add('hidden');
+        showToast(`${problematicKeys.length}টি কী ইনপুট বক্সে কপি করা হয়েছে। আবার চেষ্টা করতে Validate & Clean চাপুন।`, 'info');
+        validatedKeys = [];
+        problematicKeys = [];
+        elements.notWhitelistedBtn.classList.add('hidden');
+        resetLiveLogs();
+    }
+
+    // ==========================================
+    // MULTI SENDER LOGIC (NEW)
+    // ==========================================
+
+    let ms_provider;
+    let ms_wallet;
+    let ms_isProcessing = false;
+
+    function ms_updateProvider() {
+        const rpc = document.getElementById('ms_networkSelect').value;
+        ms_provider = new ethers.providers.JsonRpcProvider(rpc);
+        ms_checkBalance();
+    }
+
+    document.getElementById('ms_networkSelect').addEventListener('change', ms_updateProvider);
+
+    function ms_useMasterKey() {
+        const key = prompt("Enter Master Private Key:");
+        if(key) {
+            document.getElementById('ms_privateKey').value = key;
+            ms_checkBalance();
+        }
+    }
+
+    async function ms_checkBalance() {
+        const pk = document.getElementById('ms_privateKey').value.trim();
+        const badge = document.getElementById('ms_balanceDisplay');
+
+        if (!pk || pk.length < 10) {
+            badge.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const tempWallet = new ethers.Wallet(pk, ms_provider);
+            const bal = await ms_provider.getBalance(tempWallet.address);
+            const ethBal = parseFloat(ethers.utils.formatEther(bal)).toFixed(4);
+
+            badge.innerText = `Balance: ${ethBal} CELO`;
+            badge.classList.remove('hidden');
+            badge.style.color = "#10b981";
+            badge.style.background = "#d1fae5";
+        } catch (e) {
+            badge.innerText = "Invalid Key";
+            badge.style.color = "red";
+            badge.style.background = "#fee2e2";
+            badge.classList.remove('hidden');
+        }
+    }
+
+    function ms_formatAddresses() {
+        const raw = document.getElementById('ms_recipients').value;
+        const cleaned = raw.split('\n')
+            .map(l => l.trim())
+            .filter(l => l.startsWith('0x') && l.length === 42)
+            .join('\n');
+
+        document.getElementById('ms_recipients').value = cleaned;
+        ms_calculateTotal();
+    }
+
+    function ms_clearRecipients() {
+        document.getElementById('ms_recipients').value = '';
+        ms_calculateTotal();
+    }
+
+    function ms_calculateTotal() {
+        const addrs = document.getElementById('ms_recipients').value.split('\n').filter(l => l.trim().length > 0);
+        const amount = parseFloat(document.getElementById('ms_amount').value) || 0;
+
+        document.getElementById('ms_addrCount').innerText = `${addrs.length} valid addresses found`;
+        document.getElementById('ms_totalCost').innerText = `${(addrs.length * amount).toFixed(4)} CELO`;
+
+        return { count: addrs.length, amount: amount };
+    }
+
+    async function ms_startSending() {
+        if (ms_isProcessing) return;
+
+        const pk = document.getElementById('ms_privateKey').value.trim();
+        if (!pk) { showToast("Please enter Sender Private Key", "error"); return; }
+
+        const recipientsRaw = document.getElementById('ms_recipients').value;
+        const recipients = recipientsRaw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+        if (recipients.length === 0) { showToast("Please enter recipient addresses", "error"); return; }
+        if (recipients.length > 200) { alert("Maximum 200 addresses allowed for safety."); return; }
+
+        const amountPerAddr = document.getElementById('ms_amount').value;
+        if (!amountPerAddr || amountPerAddr <= 0) { showToast("Invalid amount", "error"); return; }
+
+        const confirmMsg = `Send ${amountPerAddr} CELO to ${recipients.length} addresses?\n\nTotal Cost: ${(recipients.length * amountPerAddr).toFixed(4)} CELO + Gas Fees.\n\nProceed?`;
+        if (!confirm(confirmMsg)) return;
+
+        // Start Process
+        ms_isProcessing = true;
+        document.getElementById('ms_logsSection').classList.add('show-logs');
+        document.getElementById('ms_logContainer').innerHTML = '';
+        document.getElementById('ms_statTotal').innerText = recipients.length;
+        document.getElementById('ms_statSuccess').innerText = 0;
+        document.getElementById('ms_statFailed').innerText = 0;
+        document.getElementById('ms_runBtn').disabled = true;
+
+        showLoading(true);
+
+        try {
+            ms_wallet = new ethers.Wallet(pk, ms_provider);
+
+            let currentNonce = await ms_provider.getTransactionCount(ms_wallet.address, "pending");
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < recipients.length; i++) {
+                const addr = recipients[i];
+                const logDiv = document.createElement('div');
+                logDiv.className = 'log-item';
+                logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...${addr.substring(38)}</span> <span>⏳ Sending...</span>`;
+                document.getElementById('ms_logContainer').prepend(logDiv);
+
+                try {
+                    const tx = await ms_wallet.sendTransaction({
+                        to: addr,
+                        value: ethers.utils.parseEther(amountPerAddr.toString()),
+                        gasLimit: 21000,
+                        nonce: currentNonce++
+                    });
+
+                    logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...</span> <span class="log-success">✅ Sent (${tx.hash.substr(0,6)}...)</span>`;
+                    successCount++;
+                    document.getElementById('ms_statSuccess').innerText = successCount;
+
+                    await new Promise(r => setTimeout(r, 50));
+
+                } catch (err) {
+                    console.error(err);
+                    logDiv.innerHTML = `<span>${i+1}. ${addr.substring(0,10)}...</span> <span class="log-fail">❌ Failed</span>`;
+                    failCount++;
+                    document.getElementById('ms_statFailed').innerText = failCount;
+                    try { currentNonce = await ms_provider.getTransactionCount(ms_wallet.address, "pending"); } catch(e) {}
+                }
+            }
+
+            alert(`Process Completed!\nSuccess: ${successCount}\nFailed: ${failCount}`);
+
+        } catch (error) {
+            alert("Critical Error: " + error.message);
+        } finally {
+            ms_isProcessing = false;
+            document.getElementById('ms_runBtn').disabled = false;
+            showLoading(false);
+        }
+    }
+
+    // ==========================================
+    // TOKEN COLLECTION LOGIC (NEW)
+    // ==========================================
+
+    // Network Configuration (RPC URLs and Token Contracts)
+    const tc_networkConfig = {
+        celo: {
+            rpc: "https://forno.celo.org",
+            gs: "0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A",
+            usdc: "0xef4229c8c3250C675F21BCefa42f58EfbfF6c02b"
+        },
+        xdc: {
+            rpc: "https://erpc.xdcrpc.com",
+            gs: "0xEC2136843a983885AebF2feB3931F73A8eBEe50c",
+            usdc: "" // Add XDC USDC contract here if needed
+        },
+        fuse: {
+            rpc: "https://rpc.fuse.io",
+            gs: "0x495d133B938596C9984d462F007B676bDc57eCEB",
+            usdc: "0x620fd5fa44BE6af63715Ef4E65DDFA0387aD13F5"
+        }
+    };
+
+    // ERC20 ABI
+    const ERC20_ABI = [
+        "function balanceOf(address owner) view returns (uint256)",
+        "function decimals() view returns (uint8)",
+        "function transfer(address to, uint256 amount) returns (bool)"
+    ];
+
+    // Function to update RPC and Contract based on selected network
+    function tc_updateNetworkDetails() {
+        const network = document.getElementById('tc_networkSelect').value;
+        const tokenType = document.getElementById('tc_tokenType').value;
+
+        // Update RPC
+        document.getElementById('tc_rpcUrl').value = tc_networkConfig[network].rpc;
+
+        // Update Contract
+        if (tokenType === 'gs') {
+            document.getElementById('tc_contractAddress').value = tc_networkConfig[network].gs;
+        } else if (tokenType === 'usdc' && tc_networkConfig[network].usdc !== "") {
+            document.getElementById('tc_contractAddress').value = tc_networkConfig[network].usdc;
+        } else {
+            document.getElementById('tc_contractAddress').value = "";
+        }
+    }
+
+    // Function to handle Token Type dropdown changes
+    function tc_updateTokenDetails() {
+        tc_updateNetworkDetails();
+
+        const type = document.getElementById('tc_tokenType').value;
+        const label = document.getElementById('tc_contractLabel');
+
+        if(type === 'gs') {
+            label.innerText = "G$ Token Contract Address:";
+        } else {
+            label.innerText = "USDC Token Contract Address:";
+        }
+    }
+
+    function tc_validateAndClean() {
+        const textarea = document.getElementById('tc_privateKeys');
+        let keys = textarea.value.split('\n');
+
+        let validKeys = keys.map(key => key.trim()).filter(key => key.startsWith('0x') && key.length === 66);
+        textarea.value = validKeys.join('\n');
+
+        if (validKeys.length > 0) {
+            showToast(`✅ Found ${validKeys.length} valid private keys!`, 'success');
+        } else {
+            showToast("❌ No valid private keys found. Keys must start with 0x and be 66 characters long.", 'error');
+        }
+    }
+
+    // --- REAL BALANCE CHECK ---
+    async function tc_checkRealBalance() {
+        const privateKeys = document.getElementById('tc_privateKeys').value.trim();
+        const contractAddress = document.getElementById('tc_contractAddress').value.trim();
+        const rpcUrl = document.getElementById('tc_rpcUrl').value;
+        const selectedNet = document.getElementById('tc_networkSelect').options[document.getElementById('tc_networkSelect').selectedIndex].text;
+
+        if(!privateKeys) { showToast("Please enter Private Keys first!", "error"); return; }
+        if(!contractAddress) { showToast("Contract address is missing for this token/network!", "error"); return; }
+
+        const keys = privateKeys.split('\n').filter(k => k.trim().startsWith('0x') && k.length === 66);
+        if(keys.length === 0) { showToast("Invalid Private Keys! Please validate first.", "error"); return; }
+
+        const btn = document.getElementById('tc_btnCheckBalance');
+        const originalText = btn.innerHTML;
+        const statusText = document.getElementById('tc_statusText');
+        const progressContainer = document.getElementById('tc_progressContainer');
+        const progressBar = document.getElementById('tc_progressBar');
+
+        btn.disabled = true;
+        btn.innerHTML = '<div class="tc-loader" style="border-top-color: white; width: 16px; height: 16px;"></div> Checking...';
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        progressContainer.style.display = 'block';
+        statusText.classList.remove('hidden');
+
+        try {
+            const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+            const tokenContract = new ethers.Contract(contractAddress, ERC20_ABI, provider);
+
+            let totalBalance = 0;
+            let processed = 0;
+
+            for (const key of keys) {
+                try {
+                    const wallet = new ethers.Wallet(key);
+                    const rawBalance = await tokenContract.balanceOf(wallet.address);
+                    const formattedBalance = parseFloat(ethers.utils.formatUnits(rawBalance, 18));
+                    totalBalance += formattedBalance;
+
+                    processed++;
+                    progressBar.style.width = ((processed / keys.length) * 100) + '%';
+                    statusText.textContent = `Checking ${processed}/${keys.length}...`;
+                } catch (err) { console.error(err); }
+            }
+
+            showToast(`✅ Balance: ${totalBalance.toFixed(2)} Tokens (${processed} wallets)`, 'success');
+        } catch (error) {
+            showToast("⚠️ Error connecting to Network. Check RPC URL.", 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            progressContainer.style.display = 'none';
+            statusText.classList.add('hidden');
+        }
+    }
+
+    // --- REAL TRANSFER FUNCTION ---
+    async function tc_startRealCollection() {
+        const destWallet = document.getElementById('tc_destWallet').value.trim();
+        const privateKeys = document.getElementById('tc_privateKeys').value.trim();
+        const contractAddress = document.getElementById('tc_contractAddress').value.trim();
+        const rpcUrl = document.getElementById('tc_rpcUrl').value;
+        const batchSizeStr = document.getElementById('tc_batchSize').value;
+        const batchSize = parseInt(batchSizeStr) || 10;
+
+        if(!destWallet || !ethers.utils.isAddress(destWallet)) {
+            showToast("❌ Please enter a valid Destination Wallet Address!", "error");
+            return;
+        }
+        if(!contractAddress) { showToast("Contract address is missing!", "error"); return; }
+
+        const keys = privateKeys.split('\n').filter(k => k.trim().startsWith('0x') && k.length === 66);
+        if(keys.length === 0) {
+            showToast("❌ No valid private keys found!", "error");
+            return;
+        }
+
+        if(!confirm(`⚠️ REAL TRANSACTION WARNING ⚠️\n\nYou are about to send ALL tokens from ${keys.length} wallets to:\n${destWallet}\n\nNote: Source wallets MUST have native coin (CELO/XDC/FUSE) to pay gas fees. Proceed?`)) {
+            return;
+        }
+
+        const btn = document.getElementById('tc_btnStartCollection');
+        const btnText = document.getElementById('tc_btnStartText');
+        const statusText = document.getElementById('tc_statusText');
+        const progressContainer = document.getElementById('tc_progressContainer');
+        const progressBar = document.getElementById('tc_progressBar');
+
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btnText.innerHTML = '<div class="tc-loader" style="border-top-color: white;"></div> Processing TXs...';
+        progressContainer.style.display = 'block';
+        statusText.classList.remove('hidden');
+
+        try {
+            const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+
+            let successCount = 0;
+            let failCount = 0;
+            let zeroBalanceCount = 0;
+            let totalTransferred = ethers.BigNumber.from(0);
+
+            for (let i = 0; i < keys.length; i += batchSize) {
+                const batch = keys.slice(i, i + batchSize);
+
+                const batchPromises = batch.map(async (key) => {
+                    try {
+                        const wallet = new ethers.Wallet(key, provider);
+                        const tokenContract = new ethers.Contract(contractAddress, ERC20_ABI, wallet);
+
+                        const balance = await tokenContract.balanceOf(wallet.address);
+
+                        if (balance.gt(0)) {
+                            const tx = await tokenContract.transfer(destWallet, balance);
+                            await tx.wait(1);
+
+                            totalTransferred = totalTransferred.add(balance);
+                            successCount++;
+                        } else {
+                            zeroBalanceCount++;
+                        }
+                    } catch (err) {
+                        console.error("Tx Failed:", err);
+                        failCount++;
+                    }
+                });
+
+                await Promise.all(batchPromises);
+
+                const processed = Math.min(i + batchSize, keys.length);
+                const percent = (processed / keys.length) * 100;
+                progressBar.style.width = percent + '%';
+                statusText.textContent = `Processing: ${processed}/${keys.length} | Success: ${successCount} | Failed: ${failCount}`;
+            }
+
+            const finalAmount = parseFloat(ethers.utils.formatUnits(totalTransferred, 18)).toFixed(2);
+
+            showToast(`🎉 Collection Complete! Total: ${finalAmount} Tokens`, 'success');
+
+            alert(`🎉 Collection Process Finished!\n\n✅ Successful Transfers: ${successCount}\n⚠️ Failed Transfers: ${failCount}\n📭 Zero Balance Wallets: ${zeroBalanceCount}\n\n💰 Total Sent: ${finalAmount} Tokens`);
+
+        } catch (error) {
+            console.error(error);
+            showToast("An unexpected error occurred. Check console for details.", 'error');
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnText.textContent = 'Start Token Collection';
+            progressContainer.style.display = 'none';
+            statusText.classList.add('hidden');
+            progressBar.style.width = '0%';
+        }
+    }
+
+    // ==========================================
+    // GLOBAL HELPERS
+    // ==========================================
+
+    function showLoading(show, message = 'Processing...') {
+        const overlay = document.getElementById('loadingOverlay');
+        overlay.classList.toggle('hidden', !show);
+        overlay.querySelector('.loading-text').textContent = message;
+    }
+
+    function showToast(message, type = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = message;
+        t.className = `toast ${type}`;
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 4000);
+    }
+
+    function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+    function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(err => {
+                // Fallback for older browsers
+                fallbackCopyToClipboard(text);
+            });
+        } else {
+            fallbackCopyToClipboard(text);
+        }
+    }
+
+    function fallbackCopyToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+    }
+
+    // Initialize Application
+    init();
+</script>
+</body>
+</html>
+```
